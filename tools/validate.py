@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Validate data/crosswalk.json and build docs/crosswalk-data.js.
+
+Usage:
+    python3 tools/validate.py                 # integrity checks + build
+    python3 tools/validate.py --check-800-53  # also compare 800-53 IDs/titles to the NIST OSCAL catalog (needs network)
+
+Exit code is non-zero if any check fails.
+"""
+import json
+import sys
+import urllib.request
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data" / "crosswalk.json"
+OUT = ROOT / "docs" / "crosswalk-data.js"
+OSCAL_URL = (
+    "https://raw.githubusercontent.com/usnistgov/oscal-content/main/"
+    "nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json"
+)
+
+errors = []
+
+
+def check(cond, msg):
+    if not cond:
+        errors.append(msg)
+
+
+def load():
+    return json.loads(DATA.read_text(encoding="utf-8"))
+
+
+def integrity(d):
+    nodes = {n["id"]: n for n in d["nodes"]}
+    check(len(nodes) == len(d["nodes"]), "duplicate node ids")
+    for n in d["nodes"]:
+        check(n["framework"] in d["frameworks"], f"{n['id']}: unknown framework")
+        check(n["id"] == f"{n['framework']}:{n['ref']}", f"{n['id']}: id does not match framework:ref")
+        check(bool(n.get("plain")), f"{n['id']}: missing plain-language summary")
+        fw = d["frameworks"][n["framework"]]
+        # Copyright guard: licensed standards may not carry verbatim 'outcome' text.
+        if not fw["reproduce_text"]:
+            check("outcome" not in n, f"{n['id']}: verbatim outcome text not allowed for {n['framework']}")
+        check(len(n["title"]) <= 90, f"{n['id']}: title unusually long, check it is not copied standard text")
+
+    seen_maps = set()
+    ids = set()
+    for m in d["mappings"]:
+        check(m["id"] not in ids, f"duplicate mapping id {m['id']}")
+        ids.add(m["id"])
+        check(m["status"] in d["statuses"], f"{m['id']}: unknown status {m['status']}")
+        for s in m["sources"]:
+            check(s in d["sources"], f"{m['id']}: unknown source {s}")
+        ends = [m.get("csf"), m.get("hub"), m.get("spoke")]
+        for e in ends:
+            if e:
+                check(e in nodes, f"{m['id']}: unknown node {e}")
+        key = (m.get("csf"), m.get("hub"), m.get("spoke"))
+        check(key not in seen_maps, f"{m['id']}: duplicate edge {key}")
+        seen_maps.add(key)
+        if m["status"] == "analyst-proposed":
+            check(bool(m.get("rationale")), f"{m['id']}: analyst-proposed edge needs a rationale")
+        if m["status"] == "sources-disagree":
+            check(bool(m.get("note")), f"{m['id']}: disagreement needs a note explaining it")
+        if m["framework_pair"] == "csf2-nist80053":
+            check(nodes[m["csf"]]["framework"] == "csf2" and nodes[m["hub"]]["framework"] == "nist80053",
+                  f"{m['id']}: framework_pair does not match nodes")
+        else:
+            other = m["framework_pair"].split("-", 1)[1]
+            check(nodes[m["hub"]]["framework"] == "nist80053" and nodes[m["spoke"]]["framework"] == other,
+                  f"{m['id']}: framework_pair does not match nodes")
+
+    for o in d["objectives"]:
+        for nid in o["nodes"]:
+            check(nid in nodes, f"{o['id']}: unknown node {nid}")
+        check(len(o["differences"]) >= 1, f"{o['id']}: needs at least one 'differences' note")
+    obj_ids = {o["id"] for o in d["objectives"]}
+    for e in d["evidence"]:
+        for oid in e["supports"]:
+            check(oid in obj_ids, f"{e['id']}: unknown objective {oid}")
+    for g in d["known_gaps"]:
+        for nid in g["nodes"]:
+            check(nid in nodes, f"{g['id']}: unknown node {nid}")
+
+    # Every objective should touch every framework, or the gap must be explicit.
+    for o in d["objectives"]:
+        fws = {nodes[n]["framework"] for n in o["nodes"]}
+        missing = set(d["frameworks"]) - fws
+        if missing:
+            print(f"note: {o['id']} has no node in {sorted(missing)} (shown as a gap in the UI)")
+
+    # Coverage report
+    by_status = defaultdict(int)
+    for m in d["mappings"]:
+        by_status[m["status"]] += 1
+    print("mappings by status:", dict(by_status))
+    return nodes
+
+
+def check_800_53(d):
+    print("fetching NIST OSCAL catalog ...")
+    with urllib.request.urlopen(OSCAL_URL, timeout=90) as r:
+        cat = json.load(r)["catalog"]
+    titles = {}
+    for g in cat["groups"]:
+        for c in g.get("controls", []):
+            titles[c["id"].upper()] = c["title"]
+    for n in d["nodes"]:
+        if n["framework"] == "nist80053":
+            real = titles.get(n["ref"])
+            check(real is not None, f"{n['id']}: not found in OSCAL catalog")
+            if real:
+                check(real == n["title"], f"{n['id']}: title '{n['title']}' != OSCAL '{real}'")
+    print("800-53 ids and titles compared with the NIST catalog")
+
+
+def build(d):
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(
+        "// Generated by tools/validate.py from data/crosswalk.json. Do not edit.\n"
+        "window.CROSSWALK = " + json.dumps(d, ensure_ascii=False, indent=1) + ";\n",
+        encoding="utf-8",
+    )
+    print(f"wrote {OUT.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    data = load()
+    integrity(data)
+    if "--check-800-53" in sys.argv:
+        check_800_53(data)
+    if errors:
+        print("\nFAILED:")
+        for e in errors:
+            print(" -", e)
+        sys.exit(1)
+    build(data)
+    print("OK")
