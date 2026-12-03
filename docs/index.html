@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Access Control Crosswalk</title>
+  <meta name="description" content="See how NIST CSF 2.0, NIST 800-53, ISO 27001 and SOC 2 line up on access control, and how far to trust each link.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the crosswalk</a>
+
+  <header class="top">
+    <div>
+      <h1>Access control crosswalk</h1>
+      <p class="lede">Pick an objective to see how NIST CSF 2.0, NIST 800-53, ISO 27001 and SOC 2 line up, and how far to trust each link.</p>
+    </div>
+    <p class="notice" id="notice"></p>
+  </header>
+
+  <div class="app">
+    <nav class="rail" aria-label="Objectives and search">
+      <div class="search">
+        <label for="q">Find a control</label>
+        <input id="q" type="search" placeholder="Try MFA, AC-2 or A.5.18" autocomplete="off">
+        <ul id="results" class="results" aria-live="polite"></ul>
+      </div>
+      <h2 class="rail-h">Objectives</h2>
+      <ul id="objectives" class="objectives"></ul>
+    </nav>
+
+    <main id="main">
+      <section class="objective-head" aria-labelledby="obj-title">
+        <h2 id="obj-title"></h2>
+        <p id="obj-question" class="question"></p>
+        <p id="trust-summary" class="trust-summary"></p>
+        <div class="toolbar">
+          <button type="button" id="export-md" class="btn">Download report (Markdown)</button>
+          <button type="button" id="export-csv" class="btn btn-quiet">Download links (CSV)</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="board-h">
+        <h2 id="board-h" class="visually-hidden">Mapping board</h2>
+        <div class="legend" id="legend"></div>
+        <div class="board" id="board"></div>
+      </section>
+
+      <section id="detail" class="panel" aria-live="polite" aria-labelledby="detail-h">
+        <h2 id="detail-h">Selected control or link</h2>
+        <div id="detail-body"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="diff-h">
+        <h2 id="diff-h">Where the frameworks differ</h2>
+        <ul id="differences" class="plain-list"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="ev-h">
+        <h2 id="ev-h">Evidence that can serve more than one framework</h2>
+        <div id="evidence"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="gap-h">
+        <h2 id="gap-h">Known gaps</h2>
+        <div id="gaps"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="tbl-h">
+        <h2 id="tbl-h">All links for this objective</h2>
+        <div class="table-wrap"><table id="table"></table></div>
+      </section>
+    </main>
+  </div>
+
+  <footer class="foot" id="foot">
+    <h2>Sources and limits</h2>
+    <div id="foot-body"></div>
+  </footer>
+
+  <script src="crosswalk-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
