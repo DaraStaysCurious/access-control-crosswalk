@@ -2,7 +2,7 @@
 
 A small, honest crosswalk for one domain: identity and access management. Pick an objective such as "Periodic access review" and see how NIST CSF 2.0, NIST SP 800-53 Rev 5, ISO/IEC 27001:2022 Annex A and SOC 2 line up, and **how far to trust each link**.
 
-Live demo: `https://<your-github-username>.github.io/<repo-name>/` (see "Publish" below).
+Live demo: `Live demo: https://darastayscurious.github.io/access-control-crosswalk/` (see "Publish" below).
 
 > Prototype with hand-scoped data. Not audit advice. Every mapping carries a verification status, and the SOC 2 links are explicitly unverified.
 
