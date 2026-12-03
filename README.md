@@ -2,7 +2,7 @@
 
 A small, honest crosswalk for one domain: identity and access management. Pick an objective such as "Periodic access review" and see how NIST CSF 2.0, NIST SP 800-53 Rev 5, ISO/IEC 27001:2022 Annex A and SOC 2 line up, and **how far to trust each link**.
 
-Live demo: `Live demo: https://darastayscurious.github.io/access-control-crosswalk/` (see "Publish" below).
+Live demo: https://darastayscurious.github.io/access-control-crosswalk/
 
 > Prototype with hand-scoped data. Not audit advice. Every mapping carries a verification status, and the SOC 2 links are explicitly unverified.
 
@@ -17,15 +17,6 @@ Most crosswalks give you a table and ask you to trust it. This one treats the *c
 | Analyst-proposed | Proposed from the public description of each requirement. No published crosswalk was accessible. |
 
 Cable style in the UI encodes the same status (solid, dashed with a warning mark, dotted), so color is never the only signal.
-
-## Two-minute demo script
-
-1. Open the page. Say: "I scoped this to access control so every mapping could be defended."
-2. Stay on **Periodic access review**. Point at the four cables: two solid (published), two dotted (SOC 2, mine).
-3. Click **AC-2**. Show the direct links and the sources behind each one.
-4. Read the first bullet under "Where the frameworks differ": CSF 2.0 has no standalone access-review outcome. Review is one word inside PR.AA-05.
-5. Switch to **Strong authentication**. Click the amber cable with the warning mark. Say: "Two copies of the NIST mapping disagree on IA-2 to A.8.5, so the tool flags it instead of picking a side."
-6. Click **Download report (Markdown)** and show the report carries the sources, status labels and gaps with it.
 
 ## Design decisions
 
@@ -61,12 +52,6 @@ tools/smoke_test.py     browser test: cables drawn per objective, selection, sea
 docs/                   the static site (GitHub Pages serves this folder)
 VERIFY.md               how to move links from "secondary copy" to verified
 ```
-
-## Publish
-
-1. Create a GitHub repo and push this folder.
-2. Settings, Pages, deploy from branch `main`, folder `/docs`.
-3. Replace the demo URL at the top of this file.
 
 ## Add a mapping
 
